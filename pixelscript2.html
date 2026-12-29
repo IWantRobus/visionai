@@ -42,7 +42,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
 #shell{display:grid;grid-template-columns:52px 1fr 330px;grid-template-rows:1fr auto;height:calc(100% - 38px - 24px)}
 #activity{grid-row:1/3;background:#2d2d2e;border-right:1px solid #1b1b1b;display:flex;flex-direction:column;align-items:center;padding-top:6px;gap:2px}
-#activity button{width:44px;height:44px;background:transparent;border:none;border-left:2px solid transparent;border-radius:0;font-size:19px;color:#9a9a9a;display:grid;place-items:center;padding:0}
+#activity button{width:44px;height:44px;background:transparent;border:none;border-left:2px solid transparent;border-radius:0;color:#9a9a9a;display:grid;place-items:center;padding:0}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+#activity button.on svg{stroke:#ffffff}
+.chip svg{width:14px;height:14px}
+#stagebar button svg{width:17px;height:17px;stroke:none}
+#stagebar .flag svg,#stagebar .stop svg{stroke:none}
+.mini svg{width:15px;height:15px}
 #activity button:hover{color:#fff;background:#37373d}
 #activity button.on{color:#fff;border-left-color:var(--accent);background:#37373d}
 
@@ -63,10 +69,14 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #pal{overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:6px;min-height:0}
 #work{flex:1;overflow:auto;padding:14px;position:relative;background:
   radial-gradient(circle at 1px 1px, #2b2b2c 1px, transparent 0) 0 0/22px 22px}
-.blk{background:var(--k,#4c97ff);border-radius:7px;box-shadow:0 1px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);margin:0 0 6px;font-size:12px;color:#fff;font-weight:600;min-width:150px;display:inline-block;position:relative}
-.blk::after{content:"";position:absolute;left:14px;bottom:-6px;width:16px;height:6px;background:inherit;border-radius:0 0 5px 5px}
-.blk.hat::after{border-radius:0 0 5px 5px}
-.stack .blk:last-child::after{display:none}
+.blk{background:var(--k,#4c97ff);border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.18);margin:0;font-size:12.5px;color:#fff;font-weight:600;min-width:150px;display:block;position:relative}
+.blk + .blk{margin-top:2px}
+.blk.hat{border-radius:14px 6px 6px 6px}
+.stack{display:flex;flex-direction:column}
+.blk .hd{gap:5px;padding:7px 8px}
+.blk .x{background:rgba(0,0,0,.22);border:none;border-radius:5px;width:22px;height:22px;min-height:0;padding:0;color:#fff;display:grid;place-items:center}
+.blk .x svg{width:12px;height:12px;stroke-width:2.2}
+.blk .x:hover{background:rgba(0,0,0,.4)}
 .blk.hat{border-radius:16px 16px 7px 7px}
 .blk .hd{display:flex;align-items:center;gap:6px;padding:6px 8px;flex-wrap:wrap}
 .blk .grip{cursor:grab;touch-action:none;user-select:none;white-space:nowrap}
@@ -79,7 +89,9 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .blk .drop{height:6px;border-radius:3px;margin:1px 0}
 .blk .drop.hot{background:rgba(255,255,255,.55);height:12px}
 .stack{display:flex;flex-direction:column;gap:0}
-.palette-item{width:100%;text-align:left;border:none;border-radius:6px;padding:7px 9px;font-size:11.5px;font-weight:600;color:#fff;background:var(--k,#4c97ff);touch-action:pan-y;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.palette-item{width:100%;text-align:left;border:none;border-radius:6px;padding:10px 10px;font-size:12px;font-weight:600;color:#fff;background:var(--k,#4c97ff);touch-action:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.22);display:flex;align-items:center;gap:7px}
+.palette-item:active{filter:brightness(1.15)}
+.palette-item .plus{opacity:.6;font-weight:400}
 .palette-item.rep{border-radius:14px}
 
 /* code editor */
@@ -204,17 +216,31 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   </div>
   <div class="spacer"></div>
   <div class="chip hideSm"><b id="fps">60</b> fps</div>
-  <button class="chip" id="pauseBtn" title="Pause / resume the scene">⏸</button>
+  <button class="chip" id="pauseBtn" title="Pause / resume the scene" aria-label="Pause">
+    <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>
+  </button>
 </div>
 
 <div id="shell">
   <nav id="activity" aria-label="Views">
-    <button data-act="blocks" class="on" title="Blocks">🧩</button>
-    <button data-act="code" title="Code">⌨️</button>
-    <button data-act="scene" title="Scene">🎬</button>
-    <button data-act="explorer" title="Explorer">🗂️</button>
-    <button data-act="ext" title="Extensions">🔌</button>
-    <button data-act="docs" title="Docs">📘</button>
+    <button data-act="blocks" class="on" title="Blocks" aria-label="Blocks">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></svg>
+    </button>
+    <button data-act="code" title="Code" aria-label="Code">
+      <svg viewBox="0 0 24 24"><polyline points="9 6 3.5 12 9 18"/><polyline points="15 6 20.5 12 15 18"/></svg>
+    </button>
+    <button data-act="scene" title="Scene" aria-label="Scene">
+      <svg viewBox="0 0 24 24"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>
+    </button>
+    <button data-act="explorer" title="Explorer" aria-label="Explorer">
+      <svg viewBox="0 0 24 24"><path d="M3 6.5h6l2 2h10v10.5H3z"/></svg>
+    </button>
+    <button data-act="ext" title="Extensions" aria-label="Extensions">
+      <svg viewBox="0 0 24 24"><path d="M9 3h6v3.2a2.3 2.3 0 0 0 0 4.6V14H9v-3.2a2.3 2.3 0 0 0 0-4.6z"/><path d="M9 14v3.2A2.3 2.3 0 0 0 9 21.8h6a2.3 2.3 0 0 0 0-4.6V14"/></svg>
+    </button>
+    <button data-act="docs" title="Docs" aria-label="Docs">
+      <svg viewBox="0 0 24 24"><path d="M4 4.5h7a2 2 0 0 1 2 2v13a1.6 1.6 0 0 0-1.6-1.6H4z"/><path d="M20 4.5h-7a2 2 0 0 0-2 2v13a1.6 1.6 0 0 1 1.6-1.6H20z"/></svg>
+    </button>
   </nav>
 
   <section id="main">
@@ -254,12 +280,20 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 
   <div id="stagewrap">
     <div id="stagebar">
-      <button class="flag" id="runBtn" title="Run (Ctrl+Enter)">▶</button>
-      <button class="stop" id="stopBtn" title="Stop (Esc)">■</button>
+      <button class="flag" id="runBtn" title="Run (Ctrl+Enter)" aria-label="Run">
+        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.5v13l11-6.5z"/></svg>
+      </button>
+      <button class="stop" id="stopBtn" title="Stop (Esc)" aria-label="Stop">
+        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+      </button>
       <span class="lbl" id="stagelbl">Stopped</span>
       <div class="grow"></div>
-      <button class="ghost mini" id="sizeBtn" title="Small or large stage">⤢</button>
-      <button class="ghost mini" id="fullBtn" title="Fullscreen stage">⛶</button>
+      <button class="ghost mini" id="sizeBtn" title="Small or large stage" aria-label="Stage size">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M20 9V4h-5M4 15v5h5"/></svg>
+      </button>
+      <button class="ghost mini" id="fullBtn" title="Fullscreen stage" aria-label="Fullscreen">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
     </div>
     <div id="stage"><div id="monitors"></div></div>
     <div id="stagehint">drag to orbit · pinch or scroll to zoom</div>
@@ -828,14 +862,18 @@ function view(n, list){
     t.onclick = () => { if (n.else) delete n.else; else n.else = []; changed(); render(); };
     h.append(t);
   }
-  const dup = el('button', 'x', '⧉'); dup.setAttribute('aria-label', 'Duplicate block');
+  const dup = el('button', 'x');
+  dup.innerHTML = '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>';
+  dup.setAttribute('aria-label', 'Duplicate block'); dup.title = 'Duplicate';
   dup.onclick = () => {
     const j = list.indexOf(n);
     list.splice(j + 1, 0, JSON.parse(JSON.stringify(n)));
     changed(); render();
   };
   h.append(dup);
-  const x = el('button', 'x', '✕'); x.setAttribute('aria-label', 'Delete block');
+  const x = el('button', 'x');
+  x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  x.setAttribute('aria-label', 'Delete block'); x.title = 'Delete';
   x.onclick = () => place({ n, list }, null);
   h.append(x);
   if (n.body){
@@ -903,18 +941,26 @@ function drag(grip, get){
       if (u.type === 'pointercancel') return;
       const above = u.clientY < $('work').getBoundingClientRect().top;
       if (!moved){
-        if (!src.list){
-          const hat = HATS.includes(src.n.t);
-          if (!hat && !ast.tops.length) ast.tops.push(make('start'));
-          const l = hat ? ast.tops : ast.tops[ast.tops.length - 1].body;
-          place(src, { list: l, i: l.length, hat });
-        }
+        lastDragAt = Date.now();
+        if (!src.list) appendNode(src.n);
       }
       else if (above && src.list) place(src, null);
       else if (z) place(src, z[1]);
     };
     grip.onpointerup = grip.onpointercancel = end;
   };
+}
+let lastDragAt = 0;
+function appendNode(n){
+  if (HATS.includes(n.t)) ast.tops.push(n);
+  else {
+    const target = ast.tops.find(h => h.t === 'start') || ast.tops[0];
+    if (!target){ const s = make('start'); ast.tops.push(s); s.body.push(n); }
+    else { if (!target.body) target.body = []; target.body.push(n); }
+  }
+  changed(); render();
+  const w = $('work'); w.scrollTop = w.scrollHeight;
+  toast('Added ' + (n.name || n.t));
 }
 function palette(){
   $('pal').replaceChildren(); $('cats').replaceChildren();
@@ -926,7 +972,8 @@ function palette(){
   }
   if (cat === 'Variables'){
     const vars = collectVars();
-    const mk = el('button', 'palette-item', '＋ Make a Variable');
+    const mk = el('button', 'palette-item');
+    mk.innerHTML = '<span class="plus">+</span><span>Make a Variable</span>';
     mk.style.setProperty('--k', CATS.Variables);
     mk.onclick = () => {
       const name = prompt('New variable name', 'score');
@@ -958,16 +1005,19 @@ function palette(){
   }
   const addCmd = (label, t, nm) => {
     if (catOf(t, nm) !== cat) return;
-    const b = el('button', 'palette-item grip', label);
+    const b = el('button', 'palette-item grip');
+    b.innerHTML = '<span class="plus">+</span><span>' + label + '</span>';
     b.style.setProperty('--k', CATS[cat]);
     drag(b, () => ({ n: make(t, nm) }));
+    b.onclick = () => { if (Date.now() - lastDragAt > 350) appendNode(make(t, nm)); };
     $('pal').append(b);
   };
   const addRep = name => {
     if (cat !== 'Values' && cat !== 'Extensions') return;
     if (!reg[name] || reg[name].type !== 'reporter') return;
     const info = reg[name];
-    const b = el('button', 'palette-item rep', name + '(' + info.args.map(() => '…').join(', ') + ')');
+    const b = el('button', 'palette-item rep');
+    b.innerHTML = '<span>' + name + '</span><span class="plus">(' + info.args.map(() => '…').join(', ') + ')</span>';
     b.style.setProperty('--k', CATS[cat]);
     b.onclick = () => {
       const call = name + '(' + info.args.join(', ') + ')';
@@ -1006,7 +1056,12 @@ function show(v){
 
 /* ---------- sprite pane (Scratch style) ---------- */
 let selectedSprite = null;
-const SPRITE_GLYPH = { cube: '◼', sphere: '●', cone: '▲', cylinder: '▮' };
+const SPRITE_GLYPH = {
+  cube: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 3 21 8v8l-9 5-9-5V8z" opacity=".95"/><path d="M12 3 3 8l9 5 9-5z" opacity=".65"/></svg>',
+  sphere: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="9" r="2.6" opacity=".45"/></svg>',
+  cone: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 3 20 18H4z"/><ellipse cx="12" cy="18" rx="8" ry="2.4" opacity=".6"/></svg>',
+  cylinder: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="5" width="12" height="14"/><ellipse cx="12" cy="5" rx="6" ry="2.2" opacity=".65"/><ellipse cx="12" cy="19" rx="6" ry="2.2" opacity=".5"/></svg>'
+};
 function spriteTags(){ return ast.tags.filter(t => t.tag !== 'light'); }
 function renderSprites(){
   const wrap = $('sprites');
@@ -1016,10 +1071,13 @@ function renderSprites(){
   for (const t of tags){
     const id = t.a.id || t.tag;
     const d = el('div', 'sprite' + (selectedSprite === id ? ' sel' : ''));
-    const th = el('div', 'thumb', SPRITE_GLYPH[t.tag] || '◼');
+    const th = el('div', 'thumb');
+    th.innerHTML = SPRITE_GLYPH[t.tag] || SPRITE_GLYPH.cube;
     th.style.color = t.a.color || '#00f0ff';
+    th.querySelectorAll('svg').forEach(g => { g.style.width = '26px'; g.style.height = '26px'; });
     const nm = el('div', 'nm', id);
-    const del = el('button', 'del', '✕');
+    const del = el('button', 'del');
+    del.innerHTML = '<svg viewBox="0 0 24 24" style="width:9px;height:9px;stroke-width:3"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     del.onclick = e => { e.stopPropagation(); removeSprite(t); };
     th.append(del);
     d.append(th, nm);
@@ -1032,7 +1090,8 @@ function renderSprites(){
     wrap.append(d);
   }
   const add = el('div', 'sprite add');
-  const th = el('div', 'thumb', '＋');
+  const th = el('div', 'thumb');
+  th.innerHTML = '<svg viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M12 5v14M5 12h14"/></svg>';
   add.append(th, el('div', 'nm', 'Add sprite'));
   add.onclick = () => dialog('Add a sprite', 'Type a shape: cube, sphere, cone or cylinder.\nOptionally add a colour after it, e.g.  sphere #ff8c1a', [['Add sprite', v => {
     const parts = String(v).trim().split(/\s+/);
@@ -1391,7 +1450,7 @@ function stopAll(){
 }
 $('sizeBtn').onclick = () => {
   $('shell').classList.toggle('large');
-  $('sizeBtn').textContent = $('shell').classList.contains('large') ? '⤡' : '⤢';
+  toast($('shell').classList.contains('large') ? 'Large stage' : 'Small stage');
 };
 $('fullBtn').onclick = () => {
   const w = $('stagewrap');
@@ -1402,7 +1461,9 @@ $('runBtn').onclick = run;
 $('stopBtn').onclick = stopAll;
 $('pauseBtn').onclick = () => {
   rt.paused = !rt.paused;
-  $('pauseBtn').textContent = rt.paused ? '▶' : '⏸';
+  $('pauseBtn').innerHTML = rt.paused
+    ? '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.5v13l11-6.5z"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>';
   $('stagelbl').textContent = rt.paused ? 'Paused' : (threads.length ? 'Running' : 'Stopped');
 };
 $('undoBtn').onclick = undo;
