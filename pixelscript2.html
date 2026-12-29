@@ -392,6 +392,7 @@ function attachOrbit(){
 const mat = c => mats[c] || (mats[c] = new T.MeshLambertMaterial({ color: c }));
 function obj(id){ const o = objs.get(String(id)); if (!o) throw Error('No object "' + id + '"'); return o; }
 function spawn(type, x = 0, y = .5, z = 0, color = '#00f0ff', id){
+  if (!geo) throw Error('The 3D stage is unavailable in this browser, so objects cannot be created.');
   if (!geo[type]) throw Error('Unknown shape "' + type + '"');
   if (objs.size >= 3000) throw Error('Object limit (3000) reached');
   id = String(id ?? 'o' + (++nextId));
@@ -401,6 +402,7 @@ function spawn(type, x = 0, y = .5, z = 0, color = '#00f0ff', id){
   return id;
 }
 function resetScene(tags){
+  if (!scene || !geo) return;   // no WebGL: editing still works, the stage just stays empty
   while (scene.children.length) scene.remove(scene.children[0]);
   objs.clear(); nextId = 0;
   const g = new T.Mesh(new T.PlaneGeometry(40, 40), mat('#1b2431'));
@@ -1040,6 +1042,7 @@ function renderSprites(){
     if (!/^#[0-9a-f]{6}$/i.test(colour)) throw Error('Colour must look like #ff8c1a');
     addSprite(shape, colour);
     $('dlg').close();
+    toast('Sprite added');
   }]]);
   wrap.append(add);
 }
@@ -1051,7 +1054,7 @@ function addSprite(shape, colour){
   ast.tags.push({ tag: shape, a: { id, x: '0', y: '0.5', z: '0', color: colour }, src });
   const code = printAll(ast);
   setCode(code); pushHistory(code);
-  if (sync()) resetScene(ast.tags);
+  if (sync()) try { resetScene(ast.tags); } catch (e){ log(e.message, 1); }
   renderSprites();
   toast('Added ' + id);
 }
@@ -1061,7 +1064,7 @@ function removeSprite(t){
   ast.tags = ast.tags.filter(x => x !== t);
   const code = printAll(ast);
   setCode(code); pushHistory(code);
-  if (sync()) resetScene(ast.tags);
+  if (sync()) try { resetScene(ast.tags); } catch (e){ log(e.message, 1); }
   if (selectedSprite === id) selectedSprite = null;
   renderSprites();
   toast('Removed ' + id);
