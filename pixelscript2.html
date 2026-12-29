@@ -1211,7 +1211,7 @@ function run(){
   rt.stop();
   $('con').textContent = '';
   errLine = 0; problems.length = 0; renderProblems();
-  if (!ren) return log('3D is unavailable: go online, then reload.', 1);
+  if (!ren) return log('The 3D stage is unavailable, so programs cannot run here. Open the page in a browser with WebGL.', 1);
   try {
     if (!sync()) return;
     const f = compile(ast);
@@ -1364,27 +1364,46 @@ on key "down"  { move "cube", 0, 0,  0.4 }
 
 on tap {
   color "cube", "#ff4fa3"
-  scale "cube", clamp(1 + rand(0, 0.6), 1, 2)
+  set size = clamp(1 + rand(0, 0.6), 1, 2)
+  scale "cube", size
 }
 `;
 
 /* ---------- boot ---------- */
-try {
+function stageFallback(msg){
+  const s = $('stage');
+  s.replaceChildren();
+  const box = el('div', '', msg);
+  box.style.cssText = 'padding:16px;color:#8d8d8d;font-size:12px;line-height:1.7';
+  s.append(box);
+  $('stagehint').textContent = '3D stage unavailable in this browser';
+  $('runBtn').disabled = true;
+  $('stagelbl').textContent = 'No WebGL';
+}
+function boot(){
   exts = store.get('ps.ext', [{ src: PEN, on: true }, { src: MATHS, on: true }]);
   rebuild();
   const saved = store.get('ps.auto', {}).code ?? DEMO;
   setCode(saved);
   pushHistory(saved);
   show('blocks');
-  initScene();
-  resetScene(ast.tags);
-  requestAnimationFrame(frame);
-  setInterval(() => { store.set('ps.auto', { code: $('src').value }); $('stSave').textContent = 'autosaved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }, 4000);
+  try {
+    initScene();
+    resetScene(ast.tags);
+    requestAnimationFrame(frame);
+  } catch (e){
+    log('3D stage unavailable: ' + e.message, 1);
+    stageFallback('3D needs WebGL. Blocks, code, extensions, projects and docs all still work. ' +
+      'On a phone, open this in Chrome with hardware acceleration enabled, or on a desktop browser.');
+  }
+  setInterval(() => {
+    store.set('ps.auto', { code: $('src').value });
+    $('stSave').textContent = 'autosaved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }, 4000);
   addEventListener('pagehide', () => store.set('ps.auto', { code: $('src').value }));
   renderProblems();
-} catch (e){
-  log('Could not start: ' + e.message + (window.THREE ? '' : ' (Three.js did not load; go online and reload)'), 1);
 }
+try { boot(); } catch (e){ log('Could not start: ' + e.message, 1); }
 </script>
 </body>
 </html>
