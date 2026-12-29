@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PixelScript Studio</title>
+<style>
+:root{--bg:#07111f;--p:#0f2036;--q:#173052;--l:#27466e;--t:#eaf6ff;--d:#8fabc9;--c:#22e4ff;--e:#ff6481}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--t);font:15px/1.3 ui-rounded,"Nunito",system-ui,sans-serif}
+button,input,textarea{font:inherit;color:var(--t);background:var(--q);border:1px solid var(--l);border-radius:12px}
+button{min-height:44px;padding:6px 14px;flex:none;font-weight:700}button:active{transform:scale(.96)}
+:focus-visible{outline:2px solid var(--c)}
+header{background:var(--p);border-bottom:1px solid var(--l);flex:none}
+.row{display:flex;gap:8px;padding:8px;overflow-x:auto;flex:none;scrollbar-width:none;align-items:center}
+.brand{font-size:19px;font-weight:900;margin-right:auto;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.brand i{width:18px;height:18px;border-radius:5px;background:var(--c);box-shadow:6px 6px 0 #ff5fae;margin-right:6px}
+#run{background:var(--c);border-color:var(--c);color:#042330;box-shadow:0 0 18px #22e4ff66}
+#stop{color:var(--e)}
+header .row+.row{padding-top:0}header .row+.row button{flex:1;min-height:38px;font-size:13px;background:none}
+main{flex:1;min-height:0;position:relative}.view{position:absolute;inset:0;display:none;flex-direction:column}.view.on{display:flex}
+#tabs{background:var(--p);border-top:1px solid var(--l)}#tabs button{flex:1;background:none;border-color:transparent;color:var(--d)}
+#tabs button.on{background:var(--c);color:#042330}
+#cats{padding-bottom:0}#cats button{min-height:36px;border-radius:20px;font-size:13px;background:none;border:2px solid var(--k)}
+#cats button.on{background:var(--k);color:#07111f}
+#pal{border-bottom:1px solid var(--l)}
+#pal button{background:var(--k);color:#07111f;border:0;box-shadow:0 4px 0 #0006;margin-bottom:4px}
+#work{flex:1;overflow:auto;padding:14px 10px 100px;background:radial-gradient(#27466e 1px,transparent 1px) 0 0/22px 22px}
+details{background:var(--p);border-top:1px solid var(--l);flex:none}summary{padding:10px 14px;font-weight:700}
+#live{max-height:16vh;overflow:auto;margin:0;padding:0 14px 10px;font:13px/1.5 ui-monospace,monospace;color:var(--c)}
+.blk{position:relative;width:fit-content;min-width:230px;max-width:100%;background:color-mix(in srgb,var(--k) 22%,#0f2036);border:2px solid var(--k);border-radius:14px;padding:4px 6px 6px;box-shadow:0 4px 0 #0007}
+.blk.hat{border-radius:26px 26px 14px 14px}
+.hd{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grip{touch-action:none;cursor:grab;user-select:none}.hd .grip{padding:10px 4px;font-weight:900;color:var(--k)}
+.hd label{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--d)}
+.blk input{width:64px;min-height:36px;padding:2px 8px;background:#fff;color:#0b1a2c;border:0;border-radius:18px;text-align:center;font-weight:700}
+.blk input[type=color]{width:36px;padding:2px}
+.hd button{min-height:34px;padding:2px 10px;font-size:12px;background:#0005;border:0}.hd{padding-right:42px}.hd .x{position:absolute;right:6px;top:6px}
+.in{margin:4px 0 4px 10px;border-left:6px solid var(--k);padding-left:6px;border-radius:6px}
+.drop{height:10px;border-radius:8px}.drop.hot{background:var(--c);height:28px;box-shadow:0 0 14px var(--c)}
+#ed{flex:1;position:relative;min-height:0;display:flex;font:16px/24px ui-monospace,monospace;background:#050d18}
+#gut{width:46px;overflow:hidden;text-align:right;padding:8px 8px 8px 0;white-space:pre;color:#4f6f95;background:var(--p)}
+#code{flex:1;position:relative;min-width:0}
+#code pre,#code textarea{position:absolute;inset:0;margin:0;padding:8px;border:0;border-radius:0;font:inherit;white-space:pre;overflow:auto;tab-size:2}
+#code textarea{background:transparent;color:transparent;caret-color:var(--c);resize:none;width:100%;height:100%}
+.k{color:var(--c)}.s{color:#ffd166}.n{color:#c59bff}.m{color:#6d89aa}.bad{background:#5a1f30;display:inline-block;min-width:100%}
+canvas{display:block;width:100%;height:100%;touch-action:none}#stage{flex:1;min-height:0;overflow:hidden}
+#pad{justify-content:center;background:var(--p)}#pad button{min-width:54px;min-height:52px;border-radius:16px;box-shadow:0 4px 0 #0006}
+#con{max-height:74px;overflow:auto;padding:4px 12px;background:#030a13;font:12px/1.6 ui-monospace,monospace;color:var(--d);flex:none;white-space:pre-wrap}
+#con:empty{display:none}.err{color:var(--e)}
+dialog{width:94%;max-width:600px;background:var(--p);color:var(--t);border:2px solid var(--c);border-radius:18px;padding:12px}
+dialog::backdrop{background:#000a}dialog .row{flex-wrap:wrap;padding:8px 0 0}
+dialog textarea{width:100%;height:36vh;margin-top:8px;padding:8px;font:12px ui-monospace,monospace}
+</style></head><body>
+<header><div class="row"><div class="brand"><i></i>PixelScript</div><button id="stop">■ Stop</button><button id="run">▶ Run</button></div><div class="row"><button id="save">Save</button><button id="load">Load</button><button id="exp">Export</button><button id="extb">Extensions</button></div></header>
+<main>
+<section class="view" id="blocks"><div class="row" id="cats"></div><div class="row" id="pal"></div><div id="work"></div><details open><summary>Code from your blocks</summary><pre id="live"></pre></details></section>
+<section class="view" id="text"><div class="row"><button id="tab">Indent</button></div><div id="ed"><div id="gut"></div><div id="code"><pre id="hl"></pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div></div></section>
+<section class="view" id="scene"><div id="stage"></div><div class="row" id="pad"><button data-k="left">◀</button><button data-k="up">▲</button><button data-k="down">▼</button><button data-k="right">▶</button><button data-k="space">Space</button></div></section>
+</main>
+<div id="con"></div>
+<nav class="row" id="tabs"><button data-v="blocks">🧩 Blocks</button><button data-v="text">⌨ Text</button><button data-v="scene">🧊 Scene</button></nav>
+<dialog id="dlg"><div id="dt"></div><textarea id="da" spellcheck="false"></textarea><div class="row" id="db"></div></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function log(m,bad){const d=el('div',bad?'err':'',m);$('con').append(d);while($('con').children.length>100)$('con').firstChild.remove();$('con').scrollTop=1e9}
+addEventListener('error',e=>log('App error line '+e.lineno+': '+e.message,1));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){if(!this.warned)log('Storage unavailable: use Export to keep your work.',1);this.warned=1;return false}}};
+
+/* ===== Scene ===== */
+let T,scene,cam,ren,objs=new Map(),mats={},geo,nextId=0;
+function initScene(){
+ T=THREE;scene=new T.Scene();scene.background=new T.Color('#0a1220');
+ cam=new T.PerspectiveCamera(55,1,.1,500);cam.position.set(0,7,12);cam.lookAt(0,0,0);
+ ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,1.5));$('stage').append(ren.domElement);
+ geo={cube:new T.BoxGeometry(1,1,1),sphere:new T.SphereGeometry(.6,16,12)};
+ ren.domElement.addEventListener('pointerdown',()=>fire('tap'));
+}
+const mat=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c}));
+function obj(id){const o=objs.get(String(id));if(!o)throw Error('No object "'+id+'"');return o}
+function spawn(type,x=0,y=.5,z=0,color='#00f0ff',id){
+ if(!geo[type])throw Error('Unknown shape "'+type+'"');
+ if(objs.size>=2000)throw Error('Object limit (2000) reached');
+ id=String(id??'o'+(++nextId));if(objs.has(id))scene.remove(objs.get(id));
+ const m=new T.Mesh(geo[type],mat(color));m.position.set(x,y,z);scene.add(m);objs.set(id,m);return id;
+}
+function resetScene(tags){
+ while(scene.children.length)scene.remove(scene.children[0]);objs.clear();nextId=0;
+ const g=new T.Mesh(new T.PlaneGeometry(30,30),mat('#1c2c40'));g.rotation.x=-Math.PI/2;scene.add(g,new T.GridHelper(30,30,'#294058','#294058'));
+ scene.add(new T.AmbientLight('#fff',.45));
+ const lights=tags.filter(t=>t.tag==='light');
+ for(const l of lights.length?lights:[{a:{}}]){const d=l.a.type==='point'?new T.PointLight('#fff',1):new T.DirectionalLight('#fff',.8);d.position.set(+(l.a.x??4),+(l.a.y??10),+(l.a.z??6));scene.add(d)}
+ for(const t of tags)if(t.tag!=='light'){const a=t.a;spawn(t.tag,+(a.x||0),+(a.y||0)||.5,+(a.z||0),a.color,a.id??(objs.has(t.tag)?undefined:t.tag))}
+ if(!objs.has('cube'))spawn('cube',0,.5,0,'#00f0ff','cube');
+}
+
+/* ===== Commands and extensions ===== */
+let reg={},exts=[];
+const api={obj,spawn,log,get THREE(){return T},get scene(){return scene}};
+const cmd=(args,run,type='command')=>({args,run,type});
+const CORE={
+ move:cmd(['"cube"','1','0','0'],(a,i,x,y,z)=>{const p=obj(i).position;p.x+=x;p.y+=y;p.z+=z}),
+ goto:cmd(['"cube"','0','0.5','0'],(a,i,x,y,z)=>obj(i).position.set(x,y,z)),
+ rotate:cmd(['"cube"','0','15','0'],(a,i,x,y,z)=>{const r=obj(i).rotation,d=Math.PI/180;r.x+=x*d;r.y+=y*d;r.z+=z*d}),
+ color:cmd(['"cube"','"#ff4fa3"'],(a,i,c)=>{obj(i).material=mat(c)}),
+ scale:cmd(['"cube"','2'],(a,i,s)=>obj(i).scale.setScalar(s)),
+ spawn:cmd(['"cube"','0','1','0','"#ffd166"'],(a,...v)=>spawn(...v)),
+ remove:cmd(['"cube"'],(a,i)=>{scene.remove(obj(i));objs.delete(String(i))}),
+ say:cmd(['"hello"'],(a,m)=>log(String(m)))
+};
+function parseExt(src){
+ const e=new Function('"use strict";return (\n'+src+'\n)')();
+ if(!e||typeof e.name!=='string'||!Array.isArray(e.blocks))throw Error('Need {name, blocks:[]}');
+ for(const b of e.blocks)if(!/^[A-Za-z_]\w*$/.test(b.name)||typeof b.run!=='function'||!Array.isArray(b.args)||!/^(command|reporter)$/.test(b.type))throw Error('Bad block: '+b.name);
+ return e;
+}
+const WORDS='when set if else repeat while for define call return stop wait on key tap start to true false and or not scene';
+function rebuild(){
+ reg=Object.assign(Object.create(null),CORE);
+ for(const x of exts){x.def=null;if(!x.on)continue;
+  try{const e=parseExt(x.src);
+   for(const b of e.blocks){if(reg[b.name]||WORDS.split(' ').includes(b.name))throw Error('Name already used: '+b.name)}
+   for(const b of e.blocks)reg[b.name]={args:b.args.map(String),type:b.type,ext:e.name,run:(a,...v)=>{try{return b.run(a,...v)}catch(z){throw Error('['+e.name+'] '+z.message)}}};
+   x.def=e;
+  }catch(z){log('Extension error: '+z.message,1)}
+ }
+ store.set('ps.ext',exts.map(({src,on})=>({src,on})));
+}
+
+/* ===== Parser: text -> AST ===== */
+const fail=(m,line)=>{const e=Error(m);e.line=line;throw e};
+function lex(s){
+ const re=/(\s+)|((?:\/\/|#)[^\n]*)|("(?:\\.|[^"\\\n])*")|(\d+(?:\.\d+)?|\.\d+)|([A-Za-z_]\w*)|(==|!=|<=|>=|&&|\|\||[-+*\/%<>!=(){},])/y,out=[];let line=1,i=0;
+ while(i<s.length){re.lastIndex=i;const m=re.exec(s);if(!m)fail('Unexpected character '+s[i],line);
+  const k=m[3]?'str':m[4]?'num':m[5]?'id':m[6]?'op':null;if(k)out.push({k,v:m[0],line,i,end:re.lastIndex});
+  line+=m[0].split('\n').length-1;i=re.lastIndex}
+ out.push({k:'eof',v:'',line,i,end:i});return out;
+}
+const PREC={or:1,'||':1,and:2,'&&':2,'==':3,'!=':3,'<':4,'>':4,'<=':4,'>=':4,'+':5,'-':5,'*':6,'/':6,'%':6};
+const JSOP={or:'||',and:'&&','==':'===','!=':'!=='};
+function parser(src,locals=new Set()){
+ const tk=lex(src);let p=0;
+ const peek=()=>tk[p],next=()=>tk[p++],is=v=>tk[p].v===v&&tk[p].k!=='str';
+ const eat=v=>{if(!is(v))fail('Expected "'+v+'" but got "'+(peek().v||'end')+'"',peek().line);return next()};
+ const name=()=>{const t=next();if(t.k!=='id'||WORDS.split(' ').includes(t.v))fail('Expected a name, got "'+t.v+'"',t.line);return t.v};
+ function list(){eat('(');const a=[];while(!is(')')){a.push(expr());if(!is(')'))eat(',')}next();return a}
+ function primary(){
+  const t=next();
+  if(t.k==='num')return String(Number(t.v));if(t.k==='str')return t.v;
+  if(t.v==='('){const e=expr();eat(')');return '('+e+')'}
+  if(t.v==='-')return '(- '+primary()+')';if(t.v==='!'||t.v==='not')return '(!'+primary()+')';
+  if(t.v==='true'||t.v==='false')return t.v;
+  if(t.v==='call'){const f=name();return '(yield*F.get('+JSON.stringify(f)+')('+list().join()+'))'}
+  if(t.k!=='id')fail('Unexpected "'+(t.v||'end')+'"',t.line);
+  if(is('(')){if(reg[t.v]?.type!=='reporter')fail('Unknown function '+t.v,t.line);return 'R['+JSON.stringify(t.v)+'].run('+['api',...list()].join()+')'}
+  return locals.has(t.v)?'_'+t.v:'G('+JSON.stringify(t.v)+')';
+ }
+ function expr(min=1){let a=primary();for(;;){const t=peek(),q=t.k==='str'?0:PREC[t.v];if(!q||q<min)return a;next();a='('+a+' '+(JSOP[t.v]||t.v)+' '+expr(q+1)+')'}}
+ function raw(){const s=peek().i;expr();return src.slice(s,tk[p-1].end)}
+ function raws(){const a=[];eat('(');while(!is(')')){a.push(raw());if(!is(')'))eat(',')}next();return a}
+ function block(){eat('{');const a=[];while(!is('}')){if(peek().k==='eof')fail('Missing "}"',peek().line);a.push(stmt())}next();return a}
+ function stmt(){
+  const t=next(),n={t:t.v,line:t.line,a:[],body:null};
+  switch(t.v){
+   case'set':n.a=[name()];eat('=');n.a.push(raw());break;
+   case'if':n.a=[raw()];n.body=block();if(is('else')){next();n.else=is('if')?[stmt()]:block()}break;
+   case'repeat':case'while':n.a=[raw()];n.body=block();break;
+   case'for':n.a=[name()];eat('=');n.a.push(raw());eat('to');n.a.push(raw());n.body=block();break;
+   case'call':n.a=[name(),raws().join(', ')];break;
+   case'return':case'wait':n.a=[raw()];break;
+   case'stop':break;
+   default:{const c=reg[t.v];if(!c||c.type!=='command')fail('Unknown keyword "'+t.v+'"',t.line);
+    n.t='cmd';n.name=t.v;for(let j=0;j<c.args.length;j++){if(j)eat(',');n.a.push(raw())}}
+  }
+  return n;
+ }
+ function top(){
+  const t=next(),n={t:t.v,line:t.line,a:[]};
+  if(t.v==='when'){eat('start')}
+  else if(t.v==='on'){if(is('tap')){next();n.t='tap'}else{eat('key');const k=next();if(k.k!=='str')fail('Key must be text, e.g. "up"',k.line);n.t='key';n.a=[k.v]}}
+  else if(t.v==='define'){n.a=[name()];eat('(');const q=[];while(!is(')')){q.push(name());if(!is(')'))eat(',')}next();n.a.push(q.join(', '))}
+  else fail('Expected when, on or define, got "'+t.v+'"',t.line);
+  n.body=block();return n;
+ }
+ return{expr,peek,next,is,eat,top};
+}
+function parse(src){
+ const tags=[];
+ const code=src.replace(/("(?:\\.|[^"\\\n])*")|((?:#|\/\/)[^\n]*)|<(\w+)((?:\s+\w+=(?:"[^"\n]*"|[^\s\/>]+))*)\s*\/>/g,(m,s,c,tag,attrs,at)=>{
+  if(!tag)return m;const line=src.slice(0,at).split('\n').length;
+  if(!['cube','sphere','light'].includes(tag))fail('Unknown tag <'+tag+'>',line);
+  const a={};for(const q of attrs.matchAll(/(\w+)=(?:"([^"]*)"|([^\s\/>]+))/g))a[q[1]]=q[2]??q[3];
+  tags.push({tag,a,src:m});return m.replace(/[^\n]/g,'')});
+ const P=parser(code),tops=[];
+ while(P.peek().k!=='eof'){if(P.is('scene')){P.next();P.eat('{');P.eat('}')}else tops.push(P.top())}
+ return{tags,tops};
+}
+
+/* ===== AST -> PixelScript text ===== */
+function head(n){const a=n.a;switch(n.t){
+ case'start':case'when':return'when start';case'tap':return'on tap';case'key':return'on key '+a[0];
+ case'define':return`define ${a[0]}(${a[1]})`;case'set':return`set ${a[0]} = ${a[1]}`;case'for':return`for ${a[0]} = ${a[1]} to ${a[2]}`;
+ case'call':return`call ${a[0]}(${a[1]})`;case'cmd':return (n.name+' '+a.join(', ')).trim();default:return[n.t,...a].join(' ')}}
+function print(n,d=''){let s=d+head(n);if(n.body){s+=' {\n'+n.body.map(c=>print(c,d+'  ')).join('')+d+'}';if(n.else)s+=' else {\n'+n.else.map(c=>print(c,d+'  ')).join('')+d+'}'}return s+'\n'}
+const printAll=ast=>(ast.tags.length?'scene {\n'+ast.tags.map(t=>'  '+t.src+'\n').join('')+'}\n\n':'')+ast.tops.map(n=>print(n)).join('\n');
+
+/* ===== Compiler: AST -> one JavaScript function ===== */
+function compile(ast){
+ let uid=0,out='const R=$.reg,api=$.api,V=Object.create(null),F=new Map(),H=[];\nconst G=n=>{if(n in V)return V[n];throw Error("Variable not set: "+n)};\n';
+ function ex(s,loc,line){try{const P=parser(s,loc),r=P.expr();if(P.peek().k!=='eof')fail('Extra text in "'+s+'"');return r}catch(e){e.line=line;throw e}}
+ function body(list,loc){return list.map(n=>{
+  const L=n.line||0,e=s=>ex(s,loc,L),pre=`$.line=${L};`,tick='if(performance.now()-$.t>8)yield 0;';
+  switch(n.t){
+   case'set':return pre+(loc.has(n.a[0])?'_'+n.a[0]:`V[${JSON.stringify(n.a[0])}]`)+`=${e(n.a[1])};\n`;
+   case'if':return pre+`if(${e(n.a[0])}){\n${body(n.body,loc)}}`+(n.else?`else{\n${body(n.else,loc)}}`:'')+'\n';
+   case'repeat':{const i='i'+(uid++);return pre+`for(let ${i}=${e(n.a[0])};${i}>0;${i}--){\n${body(n.body,loc)}yield 0;}\n`}
+   case'while':return pre+`while(${e(n.a[0])}){\n${body(n.body,loc)}yield 0;$.line=${L};}\n`;
+   case'for':{const v=n.a[0],i='e'+(uid++),l=new Set(loc).add(v);return pre+`for(let _${v}=${e(n.a[1])},${i}=${e(n.a[2])};_${v}<=${i};_${v}++){\n${body(n.body,l)}${tick}}\n`}
+   case'call':return pre+ex(`call ${n.a[0]}(${n.a[1]})`,loc,L)+';\n';
+   case'return':return pre+`return ${e(n.a[0])};\n`;
+   case'wait':return pre+`yield +(${e(n.a[0])});\n`;
+   case'stop':return'$.stop();return;\n';
+   default:{if(!reg[n.name])fail('Unknown keyword '+n.name,L);return pre+`R[${JSON.stringify(n.name)}].run(${['api',...n.a.map(e)].join()});\n`}
+  }}).join('')}
+ for(const h of ast.tops){
+  const params=h.t==='define'?h.a[1].split(',').map(s=>s.trim()).filter(Boolean):[];
+  const fn=`function*(${params.map(p=>'_'+p)}){\n${body(h.body,new Set(params))}}`;
+  if(h.t==='define')out+=`F.set(${JSON.stringify(h.a[0])},${fn});\n`;
+  else out+=`H.push({on:${JSON.stringify(h.t==='key'?'key:'+JSON.parse(h.a[0]).toLowerCase():h.t==='tap'?'tap':'start')},fn:${fn}});\n`;
+ }
+ return new Function('$',out+'return H;');
+}
+
+/* ===== Runtime ===== */
+let threads=[],handlers=[];
+const rt={line:0,t:0,api,get reg(){return reg},stop(){threads=[];handlers=[]}};
+function fire(ev){handlers.forEach(h=>{if(h.on===ev){threads=threads.filter(t=>t.h!==h);threads.push({h,g:h.fn(),wake:0})}})}
+function report(e,kind){const line=e.line??rt.line;log(`${kind} error, line ${line||'?'}: ${e.message}`,1);if(kind==='Compile'){errLine=line;paint()}}
+function run(){
+ rt.stop();$('con').textContent='';errLine=0;
+ if(!ren)return log('3D is unavailable: go online, then reload.',1);
+ try{if(!sync())return;const f=compile(ast);resetScene(ast.tags);
+  for(const x of exts)if(x.def?.reset)try{x.def.reset(api)}catch(e){log('['+x.def.name+'] '+e.message,1)}
+  handlers=f(rt);show('scene');fire('start');log('Running')}catch(e){report(e,'Compile')}
+}
+function frame(now){
+ requestAnimationFrame(frame);rt.t=performance.now();
+ for(const t of threads.slice()){if(!threads.includes(t)||now<t.wake)continue;
+  try{const r=t.g.next();if(r.done)threads=threads.filter(q=>q!==t);else t.wake=r.value>0?now+r.value*1000:0}
+  catch(e){threads=threads.filter(q=>q!==t);report(e,'Runtime')}}
+ for(const x of exts)if(x.def?.tick&&!x.broken)try{x.def.tick(api)}catch(e){x.broken=1;log('['+x.def.name+'] '+e.message,1)}
+ const s=$('stage'),w=s.clientWidth,h=s.clientHeight;
+ if(w&&h){const c=ren.domElement;if(c.clientWidth!==c._w||h!==c._h){ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();c._w=w;c._h=h}ren.render(scene,cam)}
+}
+
+/* ===== Text editor ===== */
+let ast={tags:[],tops:[]},errLine=0,mode='blocks';
+function paint(){
+ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+ const kw=new Set([...WORDS.split(' '),...Object.keys(reg)]);
+ const lines=$('src').value.split('\n');
+ $('hl').innerHTML=lines.map((l,i)=>{const h=l.split(/("(?:\\.|[^"\\])*"|(?:#(?![0-9a-fA-F]{6}")|\/\/).*|\b\d+(?:\.\d+)?\b|\b[A-Za-z_]\w*\b)/).map((w,j)=>{
+   const c=!(j%2)?'':w[0]==='"'?'s':w[0]==='#'||w.startsWith('//')?'m':/^\d/.test(w)?'n':kw.has(w)?'k':'';return c?`<span class="${c}">${esc(w)}</span>`:esc(w)}).join('');
+  return i+1===errLine?`<span class="bad">${h||' '}</span>`:h}).join('\n')+'\n ';
+ $('gut').textContent=lines.map((l,i)=>(i+1===errLine?'● ':'')+(i+1)).join('\n')+'\n ';scrollSync();
+}
+function scrollSync(){const s=$('src');$('hl').scrollTop=$('gut').scrollTop=s.scrollTop;$('hl').scrollLeft=s.scrollLeft}
+let timer;
+function sync(){try{const a=parse($('src').value);compile(a);ast=a;errLine=0;paint();return true}catch(e){report(e,'Compile');return false}}
+$('src').oninput=()=>{errLine=0;paint();clearTimeout(timer);timer=setTimeout(sync,900)};
+$('src').onscroll=scrollSync;
+function indent(){const s=$('src');s.setRangeText('  ',s.selectionStart,s.selectionEnd,'end');s.focus();paint()}
+$('tab').onclick=indent;$('src').onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();indent()}};
+function setCode(c){$('src').value=c;errLine=0;paint()}
+
+/* ===== Blocks ===== */
+const HATS=['start','key','tap','define'];
+const CATS={Events:'#ffc247',Control:'#ff9452',Data:'#b79cff',Motion:'#22e4ff',Looks:'#ff7ac0',More:'#5ee6a0'};
+const catOf=(t,nm)=>['start','when','key','tap','define'].includes(t)?'Events':['if','repeat','while','for','wait','stop'].includes(t)?'Control':['set','call','return'].includes(t)?'Data':['move','goto','rotate'].includes(nm)?'Motion':['color','scale','spawn','remove','say'].includes(nm)?'Looks':'More';
+const XYZ=['','x','y','z'],LABELS={move:XYZ,goto:XYZ,rotate:XYZ,color:['','to'],scale:['','size'],spawn:['','x','y','z','colour'],for:['','from','to'],define:['name','inputs'],set:['','to'],call:['','with']};
+let cat='Events';
+function make(t,nm){
+ const a={key:['"up"'],define:['jump','h'],set:['x','0'],if:['x > 0'],repeat:['10'],while:['true'],for:['i','1','10'],call:['jump','2'],return:['0'],wait:['1']}[t]||[];
+ const n={t,a:[...a],body:HATS.includes(t)||['if','repeat','while','for'].includes(t)?[]:null};
+ if(t==='cmd'){n.name=nm;n.a=[...reg[nm].args]}return n;
+}
+function changed(){setCode(printAll(ast));$('live').textContent=$('src').value;try{compile(parse($('src').value))}catch(e){report(e,'Compile')}}
+const zones=new Map();
+function zone(list,i,hat){const d=el('div','drop');zones.set(d,{list,i,hat});return d}
+function stack(list,hat){const w=el('div');w.append(zone(list,0,hat));list.forEach((n,i)=>w.append(view(n,list),zone(list,i+1,hat)));return w}
+function view(n,list){
+ const hat=HATS.concat('when').includes(n.t),b=el('div',hat?'blk hat':'blk'),h=el('div','hd'),g=el('span','grip','⠿ '+(n.t==='cmd'?n.name:n.t==='key'?'on key':n.t==='tap'?'on tap':n.t==='start'||n.t==='when'?'when start':n.t));
+ b.style.setProperty('--k',CATS[catOf(n.t,n.name)]);h.append(g);b.append(h);drag(g,()=>({n,list,el:b}));
+ n.a.forEach((v,i)=>{const w=el('label','',LABELS[n.name||n.t]?.[i]||''),f=el('input');f.value=v;f.autocapitalize='off';f.style.width=Math.min(18,Math.max(5,v.length+3))+'ch';f.onchange=()=>{n.a[i]=f.value;changed()};w.append(f);
+  if(/^"#[0-9a-f]{6}"$/i.test(v)){const c=el('input');c.type='color';c.value=v.slice(1,-1);c.onchange=()=>{f.value='"'+c.value+'"';f.onchange()};w.append(c)}h.append(w)});
+ const x=el('button','x','✕');x.setAttribute('aria-label','Delete block');x.onclick=()=>place({n,list},null);h.append(x);
+ if(n.body){const c=el('div','in');c.append(stack(n.body));b.append(c)}
+ if(n.t==='if'){if(n.else){const c=el('div','in');c.append(stack(n.else));b.append(el('div','','else'),c)}
+  const t=el('button','',n.else?'Remove else':'Add else');t.onclick=()=>{if(n.else)delete n.else;else n.else=[];changed();render()};h.append(t)}
+ return b;
+}
+function render(){const y=$('work').scrollTop;zones.clear();$('work').replaceChildren(stack(ast.tops,true));$('work').scrollTop=y;$('live').textContent=$('src').value}
+function place(src,z){
+ const isHat=HATS.concat('when').includes(src.n.t);
+ if(z&&(isHat!==!!z.hat||(src.el&&[...zones].some(([d,v])=>v===z&&src.el.contains(d)))))return;
+ let i=z?.i;
+ if(src.list){const j=src.list.indexOf(src.n);src.list.splice(j,1);if(z&&z.list===src.list&&j<i)i--}
+ if(z)z.list.splice(i,0,src.n);changed();render();
+}
+function drag(grip,get){
+ grip.onpointerdown=e=>{
+  e.preventDefault();const src=get(),ghost=el('div','blk',grip.textContent);let z=null,moved=false;
+  ghost.style.cssText='--k:#22e4ff;min-width:0;position:fixed;pointer-events:none;opacity:.85;z-index:9';grip.setPointerCapture(e.pointerId);
+  grip.onpointermove=m=>{
+   if(!moved&&Math.hypot(m.clientX-e.clientX,m.clientY-e.clientY)<8)return;moved=true;document.body.append(ghost);
+   ghost.style.left=m.clientX-30+'px';ghost.style.top=m.clientY-60+'px';
+   const r=$('work').getBoundingClientRect();if(m.clientY>r.bottom-40)$('work').scrollTop+=12;if(m.clientY<r.top+40)$('work').scrollTop-=12;
+   let best=60;z=null;const hat=HATS.concat('when').includes(src.n.t);
+   for(const[d,v]of zones){d.classList.remove('hot');if(!!v.hat!==hat)continue;const q=d.getBoundingClientRect(),dist=Math.hypot(Math.max(q.left-m.clientX,0,m.clientX-q.right),m.clientY-q.top-q.height/2);if(dist<best){best=dist;z=[d,v]}}
+   z?.[0].classList.add('hot');
+   ghost.textContent=m.clientY<r.top&&src.list?'Release to delete':grip.textContent;
+  };
+  const end=u=>{grip.onpointermove=grip.onpointerup=grip.onpointercancel=null;ghost.remove();z?.[0].classList.remove('hot');
+   if(u.type==='pointercancel')return;
+   const above=u.clientY<$('work').getBoundingClientRect().top;
+   if(!moved){if(!src.list){const hat=HATS.includes(src.n.t);if(!hat&&!ast.tops.length)ast.tops.push(make('start'));const l=hat?ast.tops:ast.tops[ast.tops.length-1].body;place(src,{list:l,i:l.length,hat})}}
+   else if(above&&src.list)place(src,null);else if(z)place(src,z[1])};
+  grip.onpointerup=grip.onpointercancel=end;
+ };
+}
+function palette(){
+ $('pal').replaceChildren();$('cats').replaceChildren();
+ for(const c in CATS){const b=el('button',c===cat?'on':'',c);b.style.setProperty('--k',CATS[c]);b.onclick=()=>{cat=c;palette();$('pal').scrollLeft=0};$('cats').append(b)}
+ const add=(label,t,nm)=>{if(catOf(t,nm)!==cat)return;const b=el('button','grip',label);b.style.touchAction='pan-x';b.style.setProperty('--k',CATS[cat]);drag(b,()=>({n:make(t,nm)}));$('pal').append(b)};
+ [['when start','start'],['on key','key'],['on tap','tap'],['define','define'],...'set if repeat while for call return stop wait'.split(' ').map(t=>[t,t])].forEach(([l,t])=>add(l,t));
+ for(const k in reg)if(reg[k].type==='command')add(k,'cmd',k);
+}
+function show(v){
+ clearTimeout(timer);
+ if(v==='blocks'){if(!sync()){v='text';log('Fix the error before using Blocks.',1)}}
+ mode=v;for(const s of document.querySelectorAll('.view'))s.classList.toggle('on',s.id===v);
+ for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.v===v);
+ if(v==='blocks'){palette();render()}if(v==='text')paint();
+}
+
+/* ===== Projects, dialogs, extension manager ===== */
+const project=()=>({code:$('src').value,ext:exts.map(({src,on})=>({src,on}))});
+function openProject(p){
+ if(typeof p?.code!=='string')throw Error('Not a PixelScript project');
+ rt.stop();
+ // Unknown extension code from a project arrives disabled.
+ for(const x of p.ext||[])if(typeof x.src==='string'&&!exts.some(y=>y.src===x.src)){exts.push({src:x.src,on:false});log('Project added a disabled extension. Review it in Extensions before enabling.')}
+ rebuild();setCode(p.code);show(mode);if(sync()){resetScene(ast.tags);if(mode==='blocks')render()}
+}
+function dialog(title,text,actions){
+ $('dt').textContent=title;$('da').value=text;$('db').replaceChildren();
+ for(const[l,f]of[...actions,['Close',()=>$('dlg').close()]]){const b=el('button','',l);b.onclick=()=>{try{f($('da').value)}catch(e){log(e.message,1);alert(e.message)}};$('db').append(b)}
+ if(!$('dlg').open)$('dlg').showModal();
+}
+function manager(){
+ const acts=[['Load code',src=>{const e=parseExt(src),old=exts.findIndex(x=>{try{return parseExt(x.src).name===e.name}catch(z){return false}});
+   const x={src,on:true};old<0?exts.push(x):exts[old]=x;rebuild();if(!x.def)throw Error('Not loaded: see console');show(mode);manager()}]];
+ const names=exts.map(x=>{let n='broken';try{const e=parseExt(x.src);n=e.name+' '+(e.version||'')}catch(z){}return n});
+ exts.forEach((x,i)=>acts.push([(x.on?'Disable ':'Enable ')+names[i],()=>{x.on=!x.on;x.broken=0;rt.stop();rebuild();show(mode);manager()}]));
+ dialog('Extensions run with full page access. Paste only code you trust.','',acts);
+}
+$('run').onclick=run;$('stop').onclick=()=>{rt.stop();log('Stopped')};
+$('save').onclick=()=>{const n=prompt('Save project as');if(!n)return;const all=store.get('ps.projects',{});all[n]=project();if(store.set('ps.projects',all))log('Saved '+n)};
+$('load').onclick=()=>{const all=store.get('ps.projects',{}),k=Object.keys(all);if(!k.length)return log('No saved projects yet.');const n=prompt('Load which?\n'+k.join('\n'),k[0]);if(n===null)return;Object.hasOwn(all,n)?openProject(all[n]):log('No project called '+n,1)};
+$('exp').onclick=()=>dialog('Copy this JSON, or paste another project and press Import.',JSON.stringify(project()),[['Copy',v=>navigator.clipboard.writeText(v).catch(()=>$('da').select())],['Import',v=>{openProject(JSON.parse(v));$('dlg').close()}]]);
+$('extb').onclick=manager;
+for(const b of $('tabs').children)b.onclick=()=>show(b.dataset.v);
+for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>fire('key:'+b.dataset.k);
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key===' '?'space':e.key.replace('Arrow','').toLowerCase();fire('key:'+k)});
+
+/* ===== Bundled extensions and boot ===== */
+const PEN=`({name:"Pen",version:"1.0",description:"Draw a line behind the cube",
+ down:false,last:null,lines:[],ink:"#ffd166",
+ reset(api){this.down=false;this.last=null;this.lines=[]},
+ tick(api){if(!this.down||this.lines.length>=3000)return;
+  const p=api.obj("cube").position;
+  if(this.last&&this.last.distanceTo(p)>0.01){
+   const g=new api.THREE.BufferGeometry().setFromPoints([this.last,p.clone()]);
+   const l=new api.THREE.Line(g,new api.THREE.LineBasicMaterial({color:this.ink}));
+   api.scene.add(l);this.lines.push(l)}
+  this.last=p.clone()},
+ blocks:[
+  {name:"penDown",type:"command",args:[],run(api){const e=this.ext;e.down=true;e.last=api.obj("cube").position.clone()}},
+  {name:"penUp",type:"command",args:[],run(){this.ext.down=false}},
+  {name:"penColor",type:"command",args:['"#ff4fa3"'],run(api,c){this.ext.ink=c}},
+  {name:"penClear",type:"command",args:[],run(api){const e=this.ext;e.lines.forEach(l=>{api.scene.remove(l);l.geometry.dispose();l.material.dispose()});e.lines=[]}}
+ ],
+ init(){this.blocks.forEach(b=>b.ext=this);return this}
+}).init()`;
+const MATHS=`({name:"Maths",version:"1.0",description:"Extra functions",blocks:[
+ {name:"rand",type:"reporter",args:["0","1"],run:(api,a,b)=>a+Math.random()*(b-a)},
+ {name:"clamp",type:"reporter",args:["5","0","1"],run:(api,v,a,b)=>Math.min(b,Math.max(a,v))},
+ {name:"lerp",type:"reporter",args:["0","10","0.5"],run:(api,a,b,t)=>a+(b-a)*t},
+ {name:"sin",type:"reporter",args:["90"],run:(api,d)=>Math.sin(d*Math.PI/180)},
+ {name:"cos",type:"reporter",args:["0"],run:(api,d)=>Math.cos(d*Math.PI/180)}
+]})`;
+const DEMO=`scene {
+  <cube id="cube" x=0 y=0.5 z=0 color="#00f0ff" />
+  <light type="sun" />
+}
+
+when start {
+  penDown
+  for i = 1 to 200 {
+    spawn "cube", rand(-12, 12), rand(0.5, 4), rand(-12, -3), "#7b61ff"
+  }
+  while true {
+    rotate "cube", 0, 3, 0
+  }
+}
+
+on key "left" {
+  move "cube", -1, 0, 0
+}
+
+on key "right" {
+  move "cube", 1, 0, 0
+}
+
+on tap {
+  color "cube", "#ff4fa3"
+  scale "cube", rand(1, 2)
+}
+`;
+try{
+ exts=store.get('ps.ext',[{src:PEN,on:true},{src:MATHS,on:true}]);rebuild();
+ setCode(store.get('ps.auto',{}).code??DEMO);
+ show('blocks');initScene();resetScene(ast.tags);
+ requestAnimationFrame(frame);
+ setInterval(()=>store.set('ps.auto',{code:$('src').value}),3000);
+ addEventListener('pagehide',()=>store.set('ps.auto',{code:$('src').value}));
+}catch(e){log('Could not start: '+e.message+(window.THREE?'':' (Three.js did not load; go online and reload)'),1)}
+</script></body></html>
