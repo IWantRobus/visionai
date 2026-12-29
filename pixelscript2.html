@@ -63,7 +63,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #pal{overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:6px;min-height:0}
 #work{flex:1;overflow:auto;padding:14px;position:relative;background:
   radial-gradient(circle at 1px 1px, #2b2b2c 1px, transparent 0) 0 0/22px 22px}
-.blk{background:var(--k,#4c97ff);border-radius:7px;box-shadow:0 1px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);margin:0;font-size:12px;color:#fff;font-weight:600;min-width:150px;display:inline-block}
+.blk{background:var(--k,#4c97ff);border-radius:7px;box-shadow:0 1px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);margin:0 0 6px;font-size:12px;color:#fff;font-weight:600;min-width:150px;display:inline-block;position:relative}
+.blk::after{content:"";position:absolute;left:14px;bottom:-6px;width:16px;height:6px;background:inherit;border-radius:0 0 5px 5px}
+.blk.hat::after{border-radius:0 0 5px 5px}
+.stack .blk:last-child::after{display:none}
 .blk.hat{border-radius:16px 16px 7px 7px}
 .blk .hd{display:flex;align-items:center;gap:6px;padding:6px 8px;flex-wrap:wrap}
 .blk .grip{cursor:grab;touch-action:none;user-select:none;white-space:nowrap}
@@ -125,6 +128,20 @@ table.ref td:first-child{font-family:var(--mono);color:#dcdcaa;white-space:nowra
 #stagebar .stop:hover{background:#d13438}
 #stagebar .lbl{font-size:11px;color:var(--dim)}
 #stage{flex:1;position:relative;min-height:120px;overflow:hidden}
+#monitors{position:absolute;top:6px;left:6px;display:flex;flex-direction:column;gap:4px;z-index:2;pointer-events:none}
+.monitor{background:#ff8c1a;border:1px solid #e07b12;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:700;color:#20120a;font-variant-numeric:tabular-nums;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.monitor span{font-weight:500;opacity:.85}
+#sprites{display:flex;gap:8px;align-items:flex-start;padding:8px;background:#202020;border-top:1px solid #1b1b1b;overflow-x:auto;flex:none;min-height:64px}
+.sprite{width:52px;flex:none;text-align:center;cursor:pointer}
+.sprite .thumb{width:44px;height:44px;margin:0 auto 2px;border-radius:8px;background:#2b2b2c;border:2px solid #3c3c3c;display:grid;place-items:center;font-size:19px;position:relative}
+.sprite.sel .thumb{border-color:#4c97ff;box-shadow:0 0 0 2px rgba(76,151,255,.3)}
+.sprite .nm{font-size:9.5px;color:#9a9a9a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sprite .del{position:absolute;top:-6px;right:-6px;width:17px;height:17px;border-radius:50%;background:#b62324;color:#fff;border:none;font-size:9px;line-height:1;padding:0;min-height:0;display:none}
+.sprite.sel .del{display:block}
+.sprite.add .thumb{border-style:dashed;color:#8d8d8d;font-size:20px}
+#shell.large #stagewrap{width:auto}
+#shell.large{grid-template-columns:52px 1fr 46%}
+@media (max-width:860px){#shell.large{grid-template-columns:46px 1fr}#shell.large #stagewrap{grid-row:1/3}#shell.large #main{display:none}}
 #stage canvas{display:block;width:100%;height:100%}
 #stagehint{position:absolute;inset:auto 8px 8px 8px;font-size:10.5px;color:#7a7a7a;pointer-events:none;text-align:center}
 
@@ -240,9 +257,13 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <button class="flag" id="runBtn" title="Run (Ctrl+Enter)">▶</button>
       <button class="stop" id="stopBtn" title="Stop (Esc)">■</button>
       <span class="lbl" id="stagelbl">Stopped</span>
+      <div class="grow"></div>
+      <button class="ghost mini" id="sizeBtn" title="Small or large stage">⤢</button>
+      <button class="ghost mini" id="fullBtn" title="Fullscreen stage">⛶</button>
     </div>
-    <div id="stage"></div>
+    <div id="stage"><div id="monitors"></div></div>
     <div id="stagehint">drag to orbit · pinch or scroll to zoom</div>
+    <div id="sprites"></div>
   </div>
 
   <div id="panel">
@@ -576,6 +597,7 @@ const printAll = ast =>
 function compile(ast){
   let uid = 0;
   let out = 'const R=$.reg,api=$.api,V=Object.create(null),F=new Map(),H=[];\n'
+          + '$.vars=V;\n'
           + 'const G=n=>{if(n in V)return V[n];throw Error("Variable not set: "+n)};\n';
   function ex(s, loc, line){
     try {
@@ -615,7 +637,7 @@ function compile(ast){
 
 /* ---------- runtime ---------- */
 let threads = [], handlers = [];
-const rt = { line: 0, t: 0, paused: false, api, get reg(){ return reg; }, stop(){ threads = []; handlers = []; } };
+const rt = { line: 0, t: 0, paused: false, vars: {}, api, get reg(){ return reg; }, stop(){ threads = []; handlers = []; } };
 function fire(ev){
   handlers.forEach(h => {
     if (h.on === ev){
@@ -649,7 +671,8 @@ function frame(now){
     if (c.clientWidth !== c._w || h !== c._h){ ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); c._w = c.clientWidth; c._h = h; }
     ren.render(scene, cam);
   }
-  if (now - (frame._o || 0) > 600){ frame._o = now; $('stObjs').textContent = objs.size + ' objects'; }
+  if (now - (frame._o || 0) > 200){ updateMonitors(); }
+  if (now - (frame._s || 0) > 600){ frame._s = now; $('stObjs').textContent = objs.size + ' objects'; }
 }
 
 /* ---------- editor state ---------- */
@@ -736,7 +759,7 @@ $('src').addEventListener('keydown', e => {
 
 /* ---------- blocks ---------- */
 const HATS = ['start', 'key', 'tap', 'define'];
-const CATS = { Events:'#ffbf00', Control:'#ffab19', Motion:'#4c97ff', Looks:'#9966ff', Data:'#ff8c1a', Values:'#59c059', Extensions:'#5cb1d6' };
+const CATS = { Events:'#ffbf00', Control:'#ffab19', Motion:'#4c97ff', Looks:'#9966ff', Variables:'#ff8c1a', Values:'#59c059', Extensions:'#5cb1d6' };
 const catOf = (t, nm) =>
   ['start','when','key','tap','define'].includes(t) ? 'Events'
   : ['if','repeat','while','for','wait','stop'].includes(t) ? 'Control'
@@ -776,7 +799,7 @@ function view(n, list){
   const hat = HATS.concat('when').includes(n.t);
   const b = el('div', hat ? 'blk hat' : 'blk');
   const h = el('div', 'hd');
-  const label = n.t === 'cmd' ? n.name : n.t === 'key' ? 'on key' : n.t === 'tap' ? 'on tap' : (n.t === 'start' || n.t === 'when') ? 'when start' : n.t;
+  const label = n.t === 'cmd' ? n.name : n.t === 'key' ? 'on key' : n.t === 'tap' ? 'on tap' : (n.t === 'start' || n.t === 'when') ? 'when ⚑ clicked' : n.t;
   const g = el('span', 'grip', '⠿ ' + label);
   b.style.setProperty('--k', CATS[catOf(n.t, n.name)] || CATS.Extensions);
   h.append(g);
@@ -899,6 +922,38 @@ function palette(){
     b.onclick = () => { cat = c; palette(); $('pal').scrollTop = 0; };
     $('cats').append(b);
   }
+  if (cat === 'Variables'){
+    const vars = collectVars();
+    const mk = el('button', 'palette-item', '＋ Make a Variable');
+    mk.style.setProperty('--k', CATS.Variables);
+    mk.onclick = () => {
+      const name = prompt('New variable name', 'score');
+      if (!name) return;
+      if (!/^[A-Za-z_]\w*$/.test(name)) return toast('Names use letters, numbers and _');
+      if (!ast.tops.length) ast.tops.push(make('start'));
+      const hat = ast.tops.find(h => h.t === 'start') || ast.tops[0];
+      if (!hat.body) hat.body = [];
+      hat.body.unshift({ t: 'set', a: [name, '0'], body: null });
+      changed(); render();
+      setWatched([...new Set([...watched(), name])]);
+      toast('Made ' + name);
+    };
+    $('pal').append(mk);
+    if (!vars.length) $('pal').append(el('div', '', 'No variables yet.'));
+    for (const v of vars){
+      const on = watched().includes(v);
+      const b = el('button', 'palette-item', (on ? '👁 ' : '◻ ') + v);
+      b.style.setProperty('--k', CATS.Variables);
+      b.title = 'Show or hide this value on the stage';
+      b.onclick = () => {
+        const w = watched();
+        setWatched(on ? w.filter(x => x !== v) : [...w, v]);
+        palette();
+      };
+      $('pal').append(b);
+    }
+    return;
+  }
   const addCmd = (label, t, nm) => {
     if (catOf(t, nm) !== cat) return;
     const b = el('button', 'palette-item grip', label);
@@ -908,6 +963,7 @@ function palette(){
   };
   const addRep = name => {
     if (cat !== 'Values' && cat !== 'Extensions') return;
+    if (!reg[name] || reg[name].type !== 'reporter') return;
     const info = reg[name];
     const b = el('button', 'palette-item rep', name + '(' + info.args.map(() => '…').join(', ') + ')');
     b.style.setProperty('--k', CATS[cat]);
@@ -938,12 +994,111 @@ function show(v){
   for (const s of document.querySelectorAll('#main .view')) s.classList.toggle('hidden', s.id !== v + 'view');
   for (const b of document.querySelectorAll('#viewbar .tab')) b.classList.toggle('on', b.dataset.view === v);
   for (const b of document.querySelectorAll('#activity button')) b.classList.toggle('on', b.dataset.act === v);
-  if (v === 'blocks'){ palette(); render(); }
+  if (v === 'blocks'){ palette(); render(); renderSprites(); }
   if (v === 'code') paint();
   if (v === 'explorer') renderExplorer();
   if (v === 'ext') renderExt();
   if (v === 'docs') renderDocs();
   if (v === 'scene') renderScenePanel();
+}
+
+/* ---------- sprite pane (Scratch style) ---------- */
+let selectedSprite = null;
+const SPRITE_GLYPH = { cube: '◼', sphere: '●', cone: '▲', cylinder: '▮' };
+function spriteTags(){ return ast.tags.filter(t => t.tag !== 'light'); }
+function renderSprites(){
+  const wrap = $('sprites');
+  if (!wrap) return;
+  wrap.replaceChildren();
+  const tags = spriteTags();
+  for (const t of tags){
+    const id = t.a.id || t.tag;
+    const d = el('div', 'sprite' + (selectedSprite === id ? ' sel' : ''));
+    const th = el('div', 'thumb', SPRITE_GLYPH[t.tag] || '◼');
+    th.style.color = t.a.color || '#00f0ff';
+    const nm = el('div', 'nm', id);
+    const del = el('button', 'del', '✕');
+    del.onclick = e => { e.stopPropagation(); removeSprite(t); };
+    th.append(del);
+    d.append(th, nm);
+    d.onclick = () => {
+      selectedSprite = id;
+      renderSprites();
+      const o = objs.get(id);
+      if (o && cam){ cam.position.set(o.position.x + 5, o.position.y + 4, o.position.z + 5); cam.lookAt(o.position); }
+    };
+    wrap.append(d);
+  }
+  const add = el('div', 'sprite add');
+  const th = el('div', 'thumb', '＋');
+  add.append(th, el('div', 'nm', 'Add sprite'));
+  add.onclick = () => dialog('Add a sprite', 'Type a shape: cube, sphere, cone or cylinder.\nOptionally add a colour after it, e.g.  sphere #ff8c1a', [['Add sprite', v => {
+    const parts = String(v).trim().split(/\s+/);
+    const shape = (parts[0] || 'cube').toLowerCase();
+    const colour = parts[1] || '#00f0ff';
+    if (!['cube', 'sphere', 'cone', 'cylinder'].includes(shape)) throw Error('Shape must be cube, sphere, cone or cylinder');
+    if (!/^#[0-9a-f]{6}$/i.test(colour)) throw Error('Colour must look like #ff8c1a');
+    addSprite(shape, colour);
+    $('dlg').close();
+  }]]);
+  wrap.append(add);
+}
+function addSprite(shape, colour){
+  let n = 1;
+  while (spriteTags().some(t => (t.a.id || t.tag) === 'sprite' + n)) n++;
+  const id = 'sprite' + n;
+  const src = `<${shape} id="${id}" x=0 y=0.5 z=0 color="${colour}" />`;
+  ast.tags.push({ tag: shape, a: { id, x: '0', y: '0.5', z: '0', color: colour }, src });
+  const code = printAll(ast);
+  setCode(code); pushHistory(code);
+  if (sync()) resetScene(ast.tags);
+  renderSprites();
+  toast('Added ' + id);
+}
+function removeSprite(t){
+  const id = t.a.id || t.tag;
+  if (id === 'cube') return toast('The main cube cannot be removed');
+  ast.tags = ast.tags.filter(x => x !== t);
+  const code = printAll(ast);
+  setCode(code); pushHistory(code);
+  if (sync()) resetScene(ast.tags);
+  if (selectedSprite === id) selectedSprite = null;
+  renderSprites();
+  toast('Removed ' + id);
+}
+
+/* ---------- variable monitors ---------- */
+function watched(){ return store.get('ps.watch', []); }
+function setWatched(a){ store.set('ps.watch', a); renderMonitors(); }
+function collectVars(){
+  const out = new Set();
+  const walk = list => (list || []).forEach(n => {
+    if (n.t === 'set') out.add(n.a[0]);
+    if (n.body) walk(n.body);
+    if (n.else) walk(n.else);
+  });
+  ast.tops.forEach(h => walk(h.body));
+  return [...out];
+}
+function renderMonitors(){
+  const box = $('monitors');
+  if (!box) return;
+  box.replaceChildren();
+  for (const name of watched()){
+    const d = el('div', 'monitor');
+    d.dataset.var = name;
+    const lbl = el('span', '', name + ' ');
+    const val = el('b', '', '—');
+    d.append(lbl, val);
+    box.append(d);
+  }
+}
+function updateMonitors(){
+  for (const d of $('monitors').children){
+    const name = d.dataset.var;
+    const v = rt.vars ? rt.vars[name] : undefined;
+    d.lastChild.textContent = v === undefined ? '—' : (typeof v === 'number' ? Math.round(v * 100) / 100 : String(v));
+  }
 }
 
 /* ---------- explorer ---------- */
@@ -1218,6 +1373,8 @@ function run(){
     resetScene(ast.tags);
     for (const x of exts) if (x.def?.reset) try { x.def.reset(api); } catch (e){ log('[' + x.def.name + '] ' + e.message, 1); }
     handlers = f(rt);
+    renderSprites();
+    renderMonitors();
     fire('start');
     $('stagelbl').textContent = 'Running';
     $('stState').textContent = 'Running';
@@ -1229,6 +1386,15 @@ function stopAll(){
   $('stagelbl').textContent = 'Stopped';
   $('stState').textContent = 'Stopped';
 }
+$('sizeBtn').onclick = () => {
+  $('shell').classList.toggle('large');
+  $('sizeBtn').textContent = $('shell').classList.contains('large') ? '⤡' : '⤢';
+};
+$('fullBtn').onclick = () => {
+  const w = $('stagewrap');
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else w.requestFullscreen?.().catch(() => toast('Fullscreen not allowed here'));
+};
 $('runBtn').onclick = run;
 $('stopBtn').onclick = stopAll;
 $('pauseBtn').onclick = () => {
@@ -1396,6 +1562,8 @@ function boot(){
     stageFallback('3D needs WebGL. Blocks, code, extensions, projects and docs all still work. ' +
       'On a phone, open this in Chrome with hardware acceleration enabled, or on a desktop browser.');
   }
+  renderSprites();
+  renderMonitors();
   setInterval(() => {
     store.set('ps.auto', { code: $('src').value });
     $('stSave').textContent = 'autosaved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
