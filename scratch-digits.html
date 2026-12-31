@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digit scanner in Scratch - build plan</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--line:#2a303c;--text:#e7ecf5;--dim:#8b93a7;--accent:#ff8c1a;--accent2:#4c97ff;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;padding:18px}
+main{max-width:820px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:22px}
+h2{font-size:15px;margin:26px 0 8px;color:#fff;border-left:3px solid var(--accent);padding-left:10px}
+h3{font-size:13.5px;margin:18px 0 6px;color:#c9d3e6}
+p,li{color:#c8d0de}
+code{background:#20242d;padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:12.5px;color:#ffd08a}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-family:var(--mono);font-size:12px;color:#d5dce8;white-space:pre-wrap}
+ol,ul{padding-left:22px}
+li{margin:5px 0}
+.note{background:#1d2129;border-left:3px solid var(--accent2);padding:10px 14px;border-radius:6px;font-size:13.5px;color:#cbd5e5;margin:14px 0}
+.tpl{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;display:flex;gap:10px;align-items:flex-start}
+.tpl b{color:var(--accent);font-family:var(--mono);font-size:15px;min-width:16px}
+.tpl code{word-break:break-all;background:none;color:#9fb4d4;font-size:10.5px;line-height:1.5}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.step h3{margin-top:0}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:#9fc0ff}
+</style>
+</head>
+<body>
+<main>
+<h1>Building a digit scanner in Scratch</h1>
+<div class="sub">The same idea as the standalone version, translated into Scratch blocks. 16x16 grid, four-direction scanning, template matching.</div>
+
+<div class="note"><b>Why 16x16 and not 28x28:</b> Scratch lists are slow. 16x16 is 256 cells, which finishes well under a second inside a <code>run without screen refresh</code> block. 28x28 is 784 and will crawl.</div>
+
+<h2>Stage 1 - the grid</h2>
+<div class="step">
+<h3>Making the grid without doing it by hand</h3>
+<p>You do not place 256 squares. You make one square sprite and clone it.</p>
+<ol>
+<li>Make a sprite called <code>Cell</code>. Costume 1 is a dark square, costume 2 is the same square filled bright. That is the ink state.</li>
+<li><code>when green flag clicked</code>: hide, then <code>repeat 256</code> and <code>create clone of myself</code>.</li>
+<li><code>when I start as a clone</code>: give it a local variable <code>me</code>. Keep a global counter, add 1 before each clone is made, and the clone sets <code>me</code> to that counter.</li>
+<li>Turn <code>me</code> into a position:
+<pre>set col to (((me - 1) mod 16) + 1)
+set row to ((floor ((me - 1) / 16)) + 1)
+go to x: ((-120) + ((col - 1) * 16)) y: (120 - ((row - 1) * 16))</pre></li>
+<li>Show. Every clone now owns one cell of the board.</li>
+</ol>
+</div>
+
+<div class="step">
+<h3>Drawing on it</h3>
+<p>Each clone gets a <code>forever</code> loop:</p>
+<pre>forever
+  if mouse down and touching mouse-pointer?
+    switch costume to ink
+    replace item (me) of [grid] with 1</pre>
+<p>The cells are adjacent, so dragging a finger paints a stroke. That is your drawing pad, with no pen blocks at all.</p>
+<p><b>Clear:</b> broadcast <code>clear</code>, every clone switches to the empty costume, and one script does <code>repeat 256</code> with <code>replace item (i) of [grid] with 0</code>.</p>
+</div>
+
+<h2>Stage 2 - the four scans</h2>
+<p>This is the part that was blocking you. Each scan reads the grid one way and turns it into 16 numbers plus a few shape facts. Make it one custom block with <b>run without screen refresh</b> ticked.</p>
+
+<div class="step">
+<h3>The scanning block</h3>
+<pre>define scan
+delete all of [rowSum]
+delete all of [rowRuns]
+delete all of [rowFirst]
+delete all of [rowLast]
+set y to 1
+repeat 16
+  set sum to 0
+  set runs to 0
+  set inRun to 0
+  set first to 0
+  set last to 0
+  set x to 1
+  repeat 16
+    set v to (item (((y - 1) * 16) + x) of [grid])
+    change sum by v
+    if (v = 1)
+      if (inRun = 0)
+        change runs by 1
+        set inRun to 1
+        if (first = 0) set first to x
+      set last to x
+    else
+      set inRun to 0
+    change x by 1
+  add (sum) to [rowSum]
+  add (runs) to [rowRuns]
+  add (first) to [rowFirst]
+  add (last) to [rowLast]
+  change y by 1</pre>
+<p>For the columns, swap the loops: walk <code>x</code> on the outside, <code>y</code> on the inside, and read <code>item (((y - 1) * 16) + x)</code> the same way.</p>
+</div>
+
+<div class="note"><b>The four directions, honestly:</b> top-to-down and bottom-to-up give the same 16 sums in reverse order, so you store one set and read the list backwards with <code>item (17 - i)</code>. Same for left-to-right and right-to-left. Two loops give you all four readings. That is exactly what the standalone version does.</div>
+
+<h2>Stage 3 - deciding which digit it is</h2>
+<div class="step">
+<h3>Template matching, the simplest thing that works</h3>
+<p>Keep 10 reference digits as strings of 256 characters, one per list item. Compare and keep the best.</p>
+<pre>define classify
+set best to 9999
+set bestDigit to 0
+set d to 1
+repeat 10
+  set score to 0
+  set i to 1
+  repeat 256
+    if (item i of [grid]) != (letter i of (item d of [templates]))
+      change score by 1
+    change i by 1
+  if (score &lt; best)
+    set best to score
+    set bestDigit to (d - 1)
+  change d by 1
+say (join [I read a ] (bestDigit))</pre>
+<p>Lower score wins because it counts cells that disagree. Faster and more forgiving of a wobbly hand: compare the scan lists instead of the raw cells.</p>
+<pre>score = sum of | rowSum[i] drawing - rowSum[i] template |
+      + sum of | colSum[i] drawing - colSum[i] template |</pre>
+<p>That is 32 numbers instead of 256 letters, so it is roughly eight times quicker.</p>
+</div>
+
+<h2>Paste-ready templates</h2>
+<p>Ten strings of 256 characters, rows top to bottom. Put them in a list called <code>templates</code> in this order: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9. Scratch's list editor accepts multi-line paste, so this is one copy-paste.</p>
+<div class="tpl"><b>0</b><code>0000001111000000000001111110000000001111111100000001111001111000001110000001110000111000000111000011100000011100001110000001110001111000000111000011100000011100001110000001110000111000000111000001111001111000000011111111000000000111111000000000001111000000</code></div>
+<div class="tpl"><b>1</b><code>0000000110000000000000111100000000001111110000000001111111000000000111011100000000001001110000000000000111000000000000011100000000000001110000000000000111000000000000011100000000000001110000000000000111000000000000011100000000000001110000000000000010000000</code></div>
+<div class="tpl"><b>2</b><code>0000011111100000000011111111000000011111111110000011110000111100001110000001110000010000000111000000000000011100000000000011110000000000011110000000000011110000000000111110000000000111100000000000111100000000000111111111100000011111111111000000111111111000</code></div>
+<div class="tpl"><b>3</b><code>0000011111000000000011111110000000011111111100000011110001111000000110000011100000000000001110000000001111111000000001111111000000000011111110000000000001111000000000000011100000000000001110000000100000111000000111111111000000011111111100000000111111100000</code></div>
+<div class="tpl"><b>4</b><code>0000000000100000000000000111000000000000111100000000000111110000000000111111000000000111111100000000011101110000000011100111000000011100011100000011111111111100011111111111111000111111111111000000000001110000000000000111000000000000011100000000000000100000</code></div>
+<div class="tpl"><b>5</b><code>0000000000000000000011111111100000011111111111000001111111111000000111000000000000011100000000000001111111100000000111111111000000011111111110000011110000111100000100000001110000000000000111000000000000111100000000111111100000000111111100000000001111100000</code></div>
+<div class="tpl"><b>6</b><code>0000000000000000000000000001100000000000011111000000000111111000000000111110000000000111110000000000011111100000000011111111000000011111111110000001111000111000000111000011100000011100001110000001110000111000000111111111100000001111111100000000011111000000</code></div>
+<div class="tpl"><b>7</b><code>0000000000000000001111111111110001111111111111100011111111111100000000000011110000000000001110000000000001111000000000000111000000000000111100000000000011100000000000011110000000000001110000000000001111000000000000111000000000000111100000000000001100000000</code></div>
+<div class="tpl"><b>8</b><code>0000001111000000000001111110000000001111111100000001111001111000000111000011100000011100001110000001111111111000000011111111100000011111111111000011111111111100001110000001110000111000000111000011110000111100000111111111100000001111111100000000011111100000</code></div>
+<div class="tpl"><b>9</b><code>0000001111000000000001111110000000001111111100000001111001111000000111000011100000011100001111000001110000111100000111100111110000001111111111000000011111111100000000111111110000000000001110000000000001110000000000000111000000000000111000000000000001000000</code></div>
+
+<h2>Making it actually good</h2>
+<table>
+<tr><th>Problem</th><th>Fix</th></tr>
+<tr><td>Recognition feels random</td><td>Centre the drawing before comparing. Find the ink's bounding box and shift it so its centre lands on cell 8,8. Without that, a digit drawn in the corner never matches.</td></tr>
+<tr><td>1 and 7 confuse it</td><td>Add the run counts. A 7 has one run per row near the top and two near the bottom, a 1 has one run everywhere.</td></tr>
+<tr><td>0 and 8 confuse it</td><td>Count holes. Flood fill empty cells from the border, whatever empty space is never reached is a hole. 0 has one, 8 has two, 6 and 9 have one.</td></tr>
+<tr><td>It only knows printed digits</td><td>Add a teach button: draw your own digit, press 3, and append your grid string plus the label to the lists. Ten of your own examples beat any font.</td></tr>
+<tr><td>Slow on a school laptop</td><td>Hide the grid while scanning, keep everything inside run-without-screen-refresh, and never use add inside the 256 loop, use replace item.</td></tr>
+</table>
+
+<div class="note">If you want to skip the block-building and just see the maths working: <code>https://iwantrobus.github.io/visionai/digitscan.html</code> is the finished standalone version, and its source is readable.</div>
+</main>
+</body>
+</html>
